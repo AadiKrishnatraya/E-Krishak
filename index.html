@@ -1,0 +1,960 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>E-Krishak — AI Farmer Support</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,700;12..96,800&family=Public+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --field:#1B4332;
+    --leaf:#52B788;
+    --leaf-dark:#2D6A4F;
+    --gold:#E3B341;
+    --soil:#7C5C3E;
+    --sky:#4F9DC9;
+    --paper:#F3F6EE;
+    --card:#FFFFFF;
+    --ink:#1E2A22;
+    --muted:#657064;
+    --line:#DCE3D5;
+    --danger:#C1502E;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html, body{height:100%;}
+  body{
+    font-family:'Public Sans', sans-serif;
+    background:var(--paper);
+    color:var(--ink);
+    overflow:hidden;
+  }
+
+  /* app layout */
+  .phone{
+    width:100%;
+    height:100vh;
+    height:100dvh;
+    max-width:520px;
+    margin:0 auto;
+    background:var(--paper);
+    overflow:hidden;
+    position:relative;
+    display:flex;
+    flex-direction:column;
+    box-shadow: 0 0 0 1px var(--line);
+  }
+  .statusbar{
+    height:env(safe-area-inset-top, 14px);
+    min-height:14px;
+    flex-shrink:0;
+  }
+  .screen{
+    flex:1;
+    overflow-y:auto;
+    -ms-overflow-style:none; scrollbar-width:none;
+  }
+  .screen::-webkit-scrollbar{display:none;}
+  .panel{display:none; padding:20px 18px 18px;}
+  .panel.active{display:block; animation:fade .25s ease;}
+  @keyframes fade{from{opacity:0; transform:translateY(6px)} to{opacity:1; transform:translateY(0)}}
+
+  /* top section */
+  .home-header{
+    display:flex; align-items:center; justify-content:space-between;
+    margin-bottom:14px;
+  }
+  .greeting .eyebrow{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:10.5px; letter-spacing:.1em; text-transform:uppercase;
+    color:var(--leaf-dark); font-weight:600;
+  }
+  .greeting h2{
+    font-family:'Bricolage Grotesque', sans-serif;
+    font-size:21px; font-weight:700; color:var(--field); margin-top:2px;
+  }
+  .greeting .loc{
+    font-size:11.5px; color:var(--muted); margin-top:2px;
+  }
+  .lang-pill{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px; font-weight:600;
+    background:var(--card);
+    border:1px solid var(--line);
+    color:var(--field);
+    padding:7px 11px;
+    border-radius:999px;
+    display:flex; align-items:center; gap:5px;
+    cursor:pointer;
+  }
+  .avatar{
+    width:38px; height:38px; border-radius:50%;
+    background:linear-gradient(135deg, var(--leaf), var(--leaf-dark));
+    display:flex; align-items:center; justify-content:center;
+    color:white; font-family:'Bricolage Grotesque'; font-weight:700; font-size:14px;
+  }
+
+  /* weather card */
+  .weather-card{
+    position:relative;
+    border-radius:20px;
+    padding:16px 18px;
+    background: var(--field);
+    color:white;
+    overflow:hidden;
+    margin-bottom:14px;
+  }
+  .weather-card .rows{
+    position:absolute; inset:0;
+    background: repeating-linear-gradient(
+      to bottom,
+      rgba(255,255,255,0.05) 0px,
+      rgba(255,255,255,0.05) 2px,
+      transparent 2px,
+      transparent 11px
+    );
+    opacity:.6;
+  }
+  .weather-top{position:relative; display:flex; justify-content:space-between; align-items:flex-start;}
+  .weather-temp{
+    font-family:'Bricolage Grotesque', sans-serif;
+    font-size:34px; font-weight:700; line-height:1;
+  }
+  .weather-sub{font-size:11.5px; opacity:.8; margin-top:5px;}
+  .weather-badge{
+    background:rgba(255,255,255,.14);
+    border:1px solid rgba(255,255,255,.25);
+    border-radius:999px;
+    padding:5px 10px;
+    font-size:10.5px;
+    font-family:'IBM Plex Mono', monospace;
+    display:flex; align-items:center; gap:5px;
+  }
+  .weather-advice{
+    position:relative;
+    margin-top:12px;
+    background:rgba(255,255,255,.1);
+    border-radius:12px;
+    padding:9px 12px;
+    font-size:11.5px;
+    line-height:1.4;
+    display:flex; gap:8px; align-items:flex-start;
+  }
+
+  /* shortcuts */
+  .section-label{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:10.5px; letter-spacing:.1em; text-transform:uppercase;
+    color:var(--muted); font-weight:600;
+    margin:16px 0 9px;
+  }
+  .actions-grid{
+    display:grid; grid-template-columns:1fr 1fr; gap:10px;
+  }
+  .action-card{
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:16px;
+    padding:13px;
+    cursor:pointer;
+    transition:transform .15s ease, box-shadow .15s ease;
+  }
+  .action-card:active{transform:scale(.97);}
+  .action-icon{
+    width:34px; height:34px; border-radius:10px;
+    display:flex; align-items:center; justify-content:center;
+    margin-bottom:20px;
+  }
+  .action-card h4{
+    font-family:'Bricolage Grotesque', sans-serif;
+    font-size:13.5px; font-weight:700; color:var(--ink);
+  }
+  .action-card p{font-size:10.5px; color:var(--muted); margin-top:2px;}
+
+  /* crop health */
+  .health-card{
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:18px;
+    padding:16px;
+    display:flex; align-items:center; gap:14px;
+    margin-top:4px;
+  }
+  .ring-wrap{position:relative; width:70px; height:70px; flex-shrink:0;}
+  .ring-wrap svg{transform:rotate(-90deg);}
+  .ring-label{
+    position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+    font-family:'IBM Plex Mono', monospace; font-weight:600; font-size:15px; color:var(--field);
+  }
+  .health-info h4{font-family:'Bricolage Grotesque'; font-size:14px; font-weight:700; color:var(--field);}
+  .health-info p{font-size:11px; color:var(--muted); margin-top:3px; line-height:1.4;}
+  .health-tag{
+    display:inline-block; margin-top:6px;
+    font-size:10px; font-family:'IBM Plex Mono', monospace; font-weight:600;
+    background:#EAF6EE; color:var(--leaf-dark);
+    padding:3px 8px; border-radius:999px;
+  }
+
+  /* alerts */
+  .alert-row{
+    display:flex; align-items:center; gap:11px;
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:14px;
+    padding:11px 13px;
+    margin-bottom:9px;
+  }
+  .alert-dot{
+    width:34px; height:34px; border-radius:10px;
+    display:flex; align-items:center; justify-content:center; flex-shrink:0;
+  }
+  .alert-row h5{font-size:12.5px; font-weight:600; color:var(--ink);}
+  .alert-row p{font-size:10.5px; color:var(--muted); margin-top:1px;}
+  .chev{margin-left:auto; color:var(--line); font-size:16px;}
+
+  /* inner page heading */
+  .page-head{
+    display:flex; align-items:center; gap:10px; margin-bottom:16px; padding-top:2px;
+  }
+  .page-head h3{font-family:'Bricolage Grotesque'; font-size:19px; font-weight:700; color:var(--field);}
+  .page-head p{font-size:11px; color:var(--muted);}
+
+  /* crop diagnosis */
+  .upload-box{
+    border:1.5px dashed var(--leaf);
+    background:#EFF7F0;
+    border-radius:18px;
+    padding:26px 16px;
+    text-align:center;
+    margin-bottom:14px;
+  }
+  .upload-box .cam-circle{
+    width:52px; height:52px; border-radius:50%;
+    background:var(--leaf); color:white;
+    display:flex; align-items:center; justify-content:center;
+    margin:0 auto 10px;
+  }
+  .upload-box h4{font-family:'Bricolage Grotesque'; font-size:14px; font-weight:700; color:var(--field);}
+  .upload-box p{font-size:11px; color:var(--muted); margin-top:4px;}
+  .result-card{
+    background:var(--card); border:1px solid var(--line); border-radius:16px; overflow:hidden; margin-bottom:12px;
+  }
+  .result-img{
+    height:120px;
+    background: linear-gradient(135deg, #8CC084, #4C8C5C);
+    position:relative;
+  }
+  .result-img .rows{
+    position:absolute; inset:0;
+    background: repeating-linear-gradient(115deg, rgba(255,255,255,.08) 0 8px, transparent 8px 16px);
+  }
+  .result-body{padding:13px;}
+  .result-badge{
+    display:inline-flex; align-items:center; gap:5px;
+    font-size:10.5px; font-family:'IBM Plex Mono'; font-weight:600;
+    background:#FDEEE7; color:var(--danger);
+    padding:4px 9px; border-radius:999px; margin-bottom:7px;
+  }
+  .result-body h4{font-family:'Bricolage Grotesque'; font-size:14.5px; font-weight:700; color:var(--ink);}
+  .result-body p{font-size:11.5px; color:var(--muted); margin-top:4px; line-height:1.5;}
+  .conf-bar{height:5px; background:var(--line); border-radius:99px; margin-top:10px; overflow:hidden;}
+  .conf-fill{height:100%; width:87%; background:var(--leaf); border-radius:99px;}
+  .conf-text{font-size:10px; font-family:'IBM Plex Mono'; color:var(--muted); margin-top:5px;}
+
+  /* mandi prices */
+  .price-row{
+    display:flex; align-items:center; justify-content:space-between;
+    background:var(--card); border:1px solid var(--line); border-radius:14px;
+    padding:12px 14px; margin-bottom:9px;
+  }
+  .price-crop{display:flex; align-items:center; gap:10px;}
+  .crop-dot{width:8px; height:8px; border-radius:50%;}
+  .price-crop h5{font-size:12.5px; font-weight:600;}
+  .price-crop span{font-size:10px; color:var(--muted); font-family:'IBM Plex Mono';}
+  .price-val{text-align:right;}
+  .price-val strong{font-family:'IBM Plex Mono'; font-size:13px; color:var(--ink);}
+  .price-val .up{color:var(--leaf-dark); font-size:10.5px; font-family:'IBM Plex Mono';}
+  .price-val .down{color:var(--danger); font-size:10.5px; font-family:'IBM Plex Mono';}
+
+  /* chatbot */
+  .chat-scroll{display:flex; flex-direction:column; gap:10px; padding-bottom:6px;}
+  .bubble{max-width:78%; padding:10px 13px; border-radius:16px; font-size:12.5px; line-height:1.45;}
+  .bubble.bot{background:var(--card); border:1px solid var(--line); color:var(--ink); border-bottom-left-radius:4px; align-self:flex-start;}
+  .bubble.user{background:var(--leaf); color:white; border-bottom-right-radius:4px; align-self:flex-end;}
+  .chat-input{
+    display:flex; align-items:center; gap:8px;
+    border:1px solid var(--line); background:var(--card);
+    border-radius:999px; padding:8px 8px 8px 15px; margin-top:12px;
+  }
+  .chat-input input{border:none; outline:none; flex:1; font-family:'Public Sans'; font-size:12px; background:transparent;}
+  .mic-btn, .send-btn{
+    width:32px; height:32px; border-radius:50%; display:flex; align-items:center; justify-content:center; flex-shrink:0;
+  }
+  .mic-btn{background:#EEF2E8; color:var(--field);}
+  .send-btn{background:var(--leaf); color:white;}
+
+  /* government schemes */
+  .scheme-card{
+    background:var(--card); border:1px solid var(--line); border-radius:16px;
+    padding:14px; margin-bottom:10px;
+  }
+  .scheme-top{display:flex; justify-content:space-between; align-items:flex-start;}
+  .scheme-card h5{font-family:'Bricolage Grotesque'; font-size:13.5px; font-weight:700; color:var(--field);}
+  .scheme-card p{font-size:11px; color:var(--muted); margin-top:5px; line-height:1.5;}
+  .scheme-status{
+    font-size:9.5px; font-family:'IBM Plex Mono'; font-weight:600;
+    padding:3px 8px; border-radius:999px; flex-shrink:0;
+  }
+  .eligible{background:#EAF6EE; color:var(--leaf-dark);}
+  .review{background:#FCF3DE; color:#966A0E;}
+  .scheme-btn{
+    margin-top:10px; font-size:11px; font-weight:600; color:var(--field);
+    display:inline-flex; align-items:center; gap:4px; font-family:'IBM Plex Mono';
+  }
+
+  /* bottom navigation */
+  .bottomnav{
+    display:flex; justify-content:space-around; align-items:center;
+    padding:10px 6px 14px;
+    background:var(--card);
+    border-top:1px solid var(--line);
+    flex-shrink:0;
+  }
+  .navbtn{
+    display:flex; flex-direction:column; align-items:center; gap:3px;
+    background:none; border:none; cursor:pointer; color:var(--muted);
+    font-family:'Public Sans'; font-size:9.5px; font-weight:600;
+    padding:4px 8px; border-radius:12px; transition:color .15s ease;
+  }
+  .navbtn.active{color:var(--leaf-dark);}
+  .navbtn svg{width:20px; height:20px;}
+  .fab-nav{
+    width:46px; height:46px; border-radius:50%;
+    background:var(--leaf); color:white;
+    display:flex; align-items:center; justify-content:center;
+    margin-top:-26px; box-shadow:0 8px 16px -4px rgba(82,183,136,.6);
+    border:4px solid var(--paper);
+  }
+
+  .notes{
+    max-width:390px; width:100%; margin-top:22px;
+    font-size:11.5px; color:var(--muted); text-align:center; line-height:1.6;
+  }
+
+  @media (max-width:560px){
+    .phone{max-width:none; box-shadow:none;}
+    .panel{padding-left:16px; padding-right:16px;}
+    .weather-temp{font-size:32px;}
+    .bottomnav{padding-bottom:12px;}
+  }
+
+</style>
+</head>
+<body>
+
+<div class="phone">
+  <div class="statusbar"></div>
+
+  <div class="screen">
+
+    <!-- ===== HOME ===== -->
+    <div class="panel active" id="panel-home">
+      <div class="home-header">
+        <div class="greeting">
+          <div class="eyebrow">Namaste 🌱</div>
+          <h2>Ramesh Yadav</h2>
+          <div class="loc">📍 Bulandshahr, Uttar Pradesh</div>
+        </div>
+        <div style="display:flex; flex-direction:column; align-items:flex-end; gap:8px;">
+          <div class="avatar">RY</div>
+          <div class="lang-pill" onclick="this.textContent = this.textContent.trim()==='EN' ? 'हिं' : 'EN'">EN ⌄</div>
+        </div>
+      </div>
+
+      <div class="weather-card">
+        <div class="rows"></div>
+        <div class="weather-top">
+          <div>
+            <div class="weather-temp">31°C</div>
+            <div class="weather-sub">Partly cloudy · Field: Plot 3</div>
+          </div>
+          <div class="weather-badge">💧 Rain in 6h</div>
+        </div>
+        <div class="weather-advice">
+          <span>🌾</span>
+          <span>Hold irrigation today — rainfall expected tonight will cover water needs for wheat, Plot 3.</span>
+        </div>
+      </div>
+
+      <div class="health-card">
+        <div class="ring-wrap">
+          <svg width="70" height="70">
+            <circle cx="35" cy="35" r="29" stroke="#E7ECE1" stroke-width="7" fill="none"/>
+            <circle cx="35" cy="35" r="29" stroke="#52B788" stroke-width="7" fill="none"
+              stroke-dasharray="182" stroke-dashoffset="27" stroke-linecap="round"/>
+          </svg>
+          <div class="ring-label">85%</div>
+        </div>
+        <div class="health-info">
+          <h4>Crop health — good</h4>
+          <p>Wheat, Plot 3 · last scanned 2 days ago</p>
+          <span class="health-tag">No disease detected</span>
+        </div>
+      </div>
+
+      <div class="section-label">Quick actions</div>
+      <div class="actions-grid">
+        <div class="action-card" onclick="showPanel('diagnose')">
+          <div class="action-icon" style="background:#EAF6EE;">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2D6A4F" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+          </div>
+          <h4>Diagnose Crop</h4>
+          <p>Scan a leaf photo</p>
+        </div>
+        <div class="action-card" onclick="showPanel('market')">
+          <div class="action-icon" style="background:#FCF3DE;">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#966A0E" stroke-width="2"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
+          </div>
+          <h4>Market Prices</h4>
+          <p>Mandi prices</p>
+        </div>
+        <div class="action-card" onclick="showPanel('schemes')">
+          <div class="action-icon" style="background:#E8F1F8;">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2A6F9E" stroke-width="2"><path d="M3 21h18M5 21V9l7-6 7 6v12M9 21v-6h6v6"/></svg>
+          </div>
+          <h4>Govt. Schemes</h4>
+          <p>Check eligibility</p>
+        </div>
+        <div class="action-card" onclick="showPanel('chat')">
+          <div class="action-icon" style="background:#F3E9F4;">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#7B3F8C" stroke-width="2"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+          </div>
+          <h4>Ask AI Chatbot</h4>
+          <p>Ask in Hindi or English</p>
+        </div>
+      </div>
+
+      <div class="section-label">Alerts for you</div>
+      <div class="alert-row">
+        <div class="alert-dot" style="background:#FCF3DE;">🏛️</div>
+        <div>
+          <h5>PM-Kisan installment credited</h5>
+          <p>₹2,000 · 15th instalment</p>
+        </div>
+        <div class="chev">›</div>
+      </div>
+      <div class="alert-row">
+        <div class="alert-dot" style="background:#EAF6EE;">📈</div>
+        <div>
+          <h5>Wheat price up 4% in Bulandshahr mandi</h5>
+          <p>Best sell window this week</p>
+        </div>
+        <div class="chev">›</div>
+      </div>
+    </div>
+
+    <!-- ===== DIAGNOSE ===== -->
+    <div class="panel" id="panel-diagnose">
+      <div class="page-head">
+        <div>
+          <h3>Diagnose Crop</h3>
+          <p>Upload or capture a leaf/plant photo</p>
+        </div>
+      </div>
+
+      <div class="upload-box">
+        <div class="cam-circle">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+        </div>
+        <h4>Take or upload a photo</h4>
+        <p>You can upload a leaf photo here</p>
+      </div>
+
+      <div class="section-label">Latest result</div>
+      <div class="result-card">
+        <div class="result-img"><div class="rows"></div></div>
+        <div class="result-body">
+          <div class="result-badge">⚠ Leaf rust detected</div>
+          <h4>Wheat · Puccinia striiformis</h4>
+          <p>Early-stage yellow rust on Plot 3. Apply recommended fungicide within 3 days and monitor spread on nearby rows.</p>
+          <div class="conf-bar"><div class="conf-fill"></div></div>
+          <div class="conf-text">Demo result · confidence 87%</div>
+        </div>
+      </div>
+
+      <div class="alert-row">
+        <div class="alert-dot" style="background:#EAF6EE;">💊</div>
+        <div>
+          <h5>Recommended treatment</h5>
+          <p>Propiconazole 25% EC, 1ml/L water</p>
+        </div>
+        <div class="chev">›</div>
+      </div>
+    </div>
+
+    <!-- ===== MARKET ===== -->
+    <div class="panel" id="panel-market">
+      <div class="page-head">
+        <div>
+          <h3>Market Prices</h3>
+          <p>Bulandshahr mandi · demo prices</p>
+        </div>
+      </div>
+
+      <div class="price-row">
+        <div class="price-crop">
+          <div class="crop-dot" style="background:#E3B341;"></div>
+          <div><h5>Wheat</h5><span>per quintal</span></div>
+        </div>
+        <div class="price-val"><strong>₹2,340</strong><div class="up">▲ 4.1% today</div></div>
+      </div>
+      <div class="price-row">
+        <div class="price-crop">
+          <div class="crop-dot" style="background:#52B788;"></div>
+          <div><h5>Sugarcane</h5><span>per quintal</span></div>
+        </div>
+        <div class="price-val"><strong>₹380</strong><div class="up">▲ 1.2% today</div></div>
+      </div>
+      <div class="price-row">
+        <div class="price-crop">
+          <div class="crop-dot" style="background:#7C5C3E;"></div>
+          <div><h5>Mustard</h5><span>per quintal</span></div>
+        </div>
+        <div class="price-val"><strong>₹5,120</strong><div class="down">▼ 0.8% today</div></div>
+      </div>
+      <div class="price-row">
+        <div class="price-crop">
+          <div class="crop-dot" style="background:#4F9DC9;"></div>
+          <div><h5>Potato</h5><span>per quintal</span></div>
+        </div>
+        <div class="price-val"><strong>₹960</strong><div class="up">▲ 2.6% today</div></div>
+      </div>
+
+      <div class="section-label">Sell recommendation</div>
+      <div class="alert-row">
+        <div class="alert-dot" style="background:#EAF6EE;">📊</div>
+        <div>
+          <h5>Wheat looks good to sell</h5>
+          <p>Prices are showing an upward trend</p>
+        </div>
+        <div class="chev">›</div>
+      </div>
+    </div>
+
+    <!-- ===== CHAT ===== -->
+    <div class="panel" id="panel-chat">
+      <div class="page-head">
+        <div>
+          <h3>Ask E‑Krishak</h3>
+          <p>Hindi / English · text or voice</p>
+        </div>
+      </div>
+
+      <div class="chat-scroll">
+        <div class="bubble bot">Namaste Ramesh ji! Aapki wheat crop ke baare mein kya jaanna chahenge?</div>
+        <div class="bubble user">Is baarish ke baad khaad dalni chahiye kya?</div>
+        <div class="bubble bot">Rain ke 2 din baad tak wait karein — waterlogged soil mein urea daalna nutrient loss badhata hai. Field drain hone ke baad hi apply karein.</div>
+        <div class="bubble user">Thank you 🙏</div>
+      </div>
+
+      <div class="chat-input">
+        <input type="text" placeholder="Type your question…">
+        <div class="mic-btn">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v4"/></svg>
+        </div>
+        <div class="send-btn">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== SCHEMES ===== -->
+    <div class="panel" id="panel-schemes">
+      <div class="page-head">
+        <div>
+          <h3>Govt. Schemes</h3>
+          <p>Matched to your farm profile</p>
+        </div>
+      </div>
+
+      <div class="scheme-card">
+        <div class="scheme-top">
+          <h5>PM Kisan Samman Nidhi</h5>
+          <span class="scheme-status eligible">Eligible</span>
+        </div>
+        <p>₹6,000/year income support in 3 instalments for landholding farmer families.</p>
+        <div class="scheme-btn">View details →</div>
+      </div>
+
+      <div class="scheme-card">
+        <div class="scheme-top">
+          <h5>Digital Agriculture Mission</h5>
+          <span class="scheme-status eligible">Eligible</span>
+        </div>
+        <p>Access soil health cards and digital crop advisory linked to your Farmer ID.</p>
+        <div class="scheme-btn">View details →</div>
+      </div>
+
+      <div class="scheme-card">
+        <div class="scheme-top">
+          <h5>Soil Health Card Scheme</h5>
+          <span class="scheme-status review">In review</span>
+        </div>
+        <p>Free soil testing every 2 years — application submitted, awaiting field visit.</p>
+        <div class="scheme-btn">Track status →</div>
+      </div>
+    </div>
+
+  </div>
+
+    <div class="notes">E-Krishak prototype · Sample data for demonstration</div>
+
+  <div class="bottomnav">
+    <button class="navbtn active" data-tab="home" onclick="showPanel('home')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+      Home
+    </button>
+    <button class="navbtn" data-tab="market" onclick="showPanel('market')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/></svg>
+      Market
+    </button>
+    <button class="navbtn" data-tab="diagnose" onclick="showPanel('diagnose')" style="margin-top:-26px;">
+      <div class="fab-nav">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+      </div>
+    </button>
+    <button class="navbtn" data-tab="chat" onclick="showPanel('chat')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+      Chat
+    </button>
+    <button class="navbtn" data-tab="schemes" onclick="showPanel('schemes')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18M5 21V9l7-6 7 6v12M9 21v-6h6v6"/></svg>
+      Schemes
+    </button>
+  </div>
+</div>
+
+
+<script>
+(() => {
+  "use strict";
+
+  const $ = (selector, root = document) => root.querySelector(selector);
+  const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
+
+  // ---------------- Navigation ----------------
+  function showPanel(name) {
+    $$(".panel").forEach(panel => panel.classList.remove("active"));
+
+    const target = $(`#panel-${name}`);
+    if (!target) return;
+
+    target.classList.add("active");
+
+    $$(".navbtn").forEach(btn => {
+      btn.classList.toggle("active", btn.dataset.tab === name);
+    });
+
+    $(".screen").scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  window.showPanel = showPanel;
+
+  // ---------------- Language ----------------
+  // Every user-visible string is stored here. The UI/HTML structure remains unchanged.
+  const translations = {
+    en: [
+      "Namaste 🌱","Ramesh Yadav","📍 Bulandshahr, Uttar Pradesh","31°C","Partly cloudy · Field: Plot 3","💧 Rain in 6h",
+      "Hold irrigation today — rainfall expected tonight will cover water needs for wheat, Plot 3.","85%","Crop health — good","Wheat, Plot 3 · last scanned 2 days ago","No disease detected",
+      "Quick actions","Diagnose Crop","Scan a leaf photo","Market Prices","Mandi prices","Govt. Schemes","Check eligibility","Ask AI Chatbot","Ask in Hindi or English",
+      "Alerts for you","PM-Kisan installment credited","₹2,000 · 15th instalment","Wheat price up 4% in Bulandshahr mandi","Best sell window this week",
+      "Diagnose Crop","Upload or capture a leaf/plant photo","Take or upload a photo","You can upload a leaf photo here","Latest result","⚠ Leaf rust detected","Wheat · Puccinia striiformis","Early-stage yellow rust on Plot 3. Apply recommended fungicide within 3 days and monitor spread on nearby rows.","Demo result · confidence 87%","Recommended treatment","Propiconazole 25% EC, 1ml/L water",
+      "Market Prices","Bulandshahr mandi · demo prices","Wheat","per quintal","▲ 4.1% today","Sugarcane","▲ 1.2% today","Mustard","▼ 0.8% today","Potato","▲ 2.6% today","Sell recommendation","Wheat looks good to sell","Prices are showing an upward trend",
+      "Ask E‑Krishak","Hindi / English · text or voice","Namaste Ramesh ji! Aapki wheat crop ke baare mein kya jaanna chahenge?","Is baarish ke baad khaad dalni chahiye kya?","Rain ke 2 din baad tak wait karein — waterlogged soil mein urea daalna nutrient loss badhata hai. Field drain hone ke baad hi apply karein.","Thank you 🙏","Type your question…",
+      "Govt. Schemes","Matched to your farm profile","PM Kisan Samman Nidhi","Eligible","₹6,000/year income support in 3 instalments for landholding farmer families.","View details →","Digital Agriculture Mission","Access soil health cards and digital crop advisory linked to your Farmer ID.","Soil Health Card Scheme","In review","Free soil testing every 2 years — application submitted, awaiting field visit.","Track status →",
+      "E-Krishak prototype · Sample data for demonstration","Home","Market","Chat","Schemes"
+    ],
+    hi: [
+      "नमस्ते 🌱","रमेश यादव","📍 बुलंदशहर, उत्तर प्रदेश","31°C","आंशिक बादल · खेत: प्लॉट 3","💧 6 घंटे में बारिश",
+      "आज सिंचाई रोकें — रात में होने वाली बारिश गेहूं के प्लॉट 3 की पानी की जरूरत पूरी कर सकती है।","85%","फसल की सेहत — अच्छी","गेहूं, प्लॉट 3 · 2 दिन पहले स्कैन किया गया","कोई रोग नहीं मिला",
+      "त्वरित कार्य","फसल की जांच","पत्ती की फोटो स्कैन करें","मंडी भाव","मंडी के भाव","सरकारी योजनाएं","पात्रता जांचें","AI सहायक से पूछें","हिंदी या अंग्रेज़ी में पूछें",
+      "आपके लिए अलर्ट","PM-किसान की किस्त जमा हुई","₹2,000 · 15वीं किस्त","बुलंदशहर मंडी में गेहूं का भाव 4% बढ़ा","इस सप्ताह बेचने का अच्छा समय",
+      "फसल की जांच","पत्ती/पौधे की फोटो अपलोड या कैप्चर करें","फोटो लें या अपलोड करें","यहां पत्ती की फोटो अपलोड कर सकते हैं","नवीनतम परिणाम","⚠ पत्ती का रतुआ मिला","गेहूं · पक्सिनिया स्ट्राइफॉर्मिस","प्लॉट 3 में शुरुआती पीला रतुआ मिला। 3 दिनों के भीतर सुझाई गई फफूंदनाशक दवा लगाएं और आसपास की पंक्तियों की निगरानी करें।","डेमो परिणाम · विश्वास 87%","सुझाया गया उपचार","प्रोपिकोनाज़ोल 25% EC, 1ml/लीटर पानी",
+      "मंडी भाव","बुलंदशहर मंडी · डेमो भाव","गेहूं","प्रति क्विंटल","▲ आज 4.1%","गन्ना","▲ आज 1.2%","सरसों","▼ आज 0.8%","आलू","▲ आज 2.6%","बेचने की सलाह","गेहूं बेचना अच्छा रहेगा","भाव बढ़ने का रुझान दिखा रहे हैं",
+      "ई‑कृषक से पूछें","हिंदी / अंग्रेज़ी · टेक्स्ट या आवाज़","नमस्ते रमेश जी! आप अपनी गेहूं की फसल के बारे में क्या जानना चाहेंगे?","क्या बारिश के बाद खाद डालनी चाहिए?","बारिश के बाद 2 दिन तक इंतजार करें — जलभराव वाली मिट्टी में यूरिया डालने से पोषक तत्वों का नुकसान बढ़ता है। खेत सूखने के बाद ही डालें।","धन्यवाद 🙏","अपना सवाल लिखें…",
+      "सरकारी योजनाएं","आपकी कृषि प्रोफाइल के अनुसार","PM किसान सम्मान निधि","पात्र","भूमिधारी किसान परिवारों के लिए 3 किस्तों में ₹6,000/वर्ष आय सहायता।","विवरण देखें →","डिजिटल कृषि मिशन","अपने किसान ID से जुड़े मृदा स्वास्थ्य कार्ड और डिजिटल फसल सलाह प्राप्त करें।","मृदा स्वास्थ्य कार्ड योजना","समीक्षा में","हर 2 साल में मुफ्त मिट्टी जांच — आवेदन जमा है, खेत निरीक्षण की प्रतीक्षा है।","स्थिति देखें →",
+      "ई‑कृषक प्रोटोटाइप · प्रदर्शन के लिए नमूना डेटा","होम","मंडी","चैट","योजनाएं"
+    ],
+    pb: [
+      "ਸਤ ਸ੍ਰੀ ਅਕਾਲ 🌱","ਰਮੇਸ਼ ਯਾਦਵ","📍 ਬੁਲੰਦਸ਼ਹਿਰ, ਉੱਤਰ ਪ੍ਰਦੇਸ਼","31°C","ਹਲਕੇ ਬੱਦਲ · ਖੇਤ: ਪਲਾਟ 3","💧 6 ਘੰਟਿਆਂ ਵਿੱਚ ਮੀਂਹ",
+      "ਅੱਜ ਸਿੰਚਾਈ ਰੋਕੋ — ਰਾਤ ਦਾ ਮੀਂਹ ਕਣਕ ਦੇ ਪਲਾਟ 3 ਦੀ ਪਾਣੀ ਦੀ ਲੋੜ ਪੂਰੀ ਕਰ ਸਕਦਾ ਹੈ।","85%","ਫਸਲ ਦੀ ਸਿਹਤ — ਚੰਗੀ","ਕਣਕ, ਪਲਾਟ 3 · 2 ਦਿਨ ਪਹਿਲਾਂ ਸਕੈਨ ਕੀਤਾ","ਕੋਈ ਬਿਮਾਰੀ ਨਹੀਂ ਮਿਲੀ",
+      "ਤੁਰੰਤ ਕਾਰਵਾਈਆਂ","ਫਸਲ ਦੀ ਜਾਂਚ","ਪੱਤੇ ਦੀ ਫੋਟੋ ਸਕੈਨ ਕਰੋ","ਮੰਡੀ ਭਾਅ","ਮੰਡੀ ਦੇ ਭਾਅ","ਸਰਕਾਰੀ ਯੋਜਨਾਵਾਂ","ਯੋਗਤਾ ਜਾਂਚੋ","AI ਸਹਾਇਕ ਨੂੰ ਪੁੱਛੋ","ਪੰਜਾਬੀ ਜਾਂ ਅੰਗਰੇਜ਼ੀ ਵਿੱਚ ਪੁੱਛੋ",
+      "ਤੁਹਾਡੇ ਲਈ ਅਲਰਟ","PM-ਕਿਸਾਨ ਦੀ ਕਿਸ਼ਤ ਜਮ੍ਹਾਂ ਹੋਈ","₹2,000 · 15ਵੀਂ ਕਿਸ਼ਤ","ਬੁਲੰਦਸ਼ਹਿਰ ਮੰਡੀ ਵਿੱਚ ਕਣਕ ਦਾ ਭਾਅ 4% ਵਧਿਆ","ਇਸ ਹਫ਼ਤੇ ਵੇਚਣ ਦਾ ਵਧੀਆ ਸਮਾਂ",
+      "ਫਸਲ ਦੀ ਜਾਂਚ","ਪੱਤੇ/ਪੌਦੇ ਦੀ ਫੋਟੋ ਅਪਲੋਡ ਜਾਂ ਕੈਪਚਰ ਕਰੋ","ਫੋਟੋ ਲਵੋ ਜਾਂ ਅਪਲੋਡ ਕਰੋ","ਤੁਸੀਂ ਇੱਥੇ ਪੱਤੇ ਦੀ ਫੋਟੋ ਅਪਲੋਡ ਕਰ ਸਕਦੇ ਹੋ","ਨਵਾਂ ਨਤੀਜਾ","⚠ ਪੱਤੇ ਦਾ ਰਤੂਆ ਮਿਲਿਆ","ਕਣਕ · ਪਕਸੀਨੀਆ ਸਟ੍ਰਾਈਫਾਰਮਿਸ","ਪਲਾਟ 3 ਵਿੱਚ ਸ਼ੁਰੂਆਤੀ ਪੀਲਾ ਰਤੂਆ ਮਿਲਿਆ। 3 ਦਿਨਾਂ ਵਿੱਚ ਸੁਝਾਇਆ ਫਫੂੰਦਨਾਸ਼ਕ ਲਗਾਓ ਅਤੇ ਨੇੜਲੀਆਂ ਕਤਾਰਾਂ ਦੀ ਨਿਗਰਾਨੀ ਕਰੋ।","ਡੈਮੋ ਨਤੀਜਾ · ਭਰੋਸਾ 87%","ਸੁਝਾਇਆ ਇਲਾਜ","ਪ੍ਰੋਪਿਕੋਨਾਜ਼ੋਲ 25% EC, 1ml/ਲੀਟਰ ਪਾਣੀ",
+      "ਮੰਡੀ ਭਾਅ","ਬੁਲੰਦਸ਼ਹਿਰ ਮੰਡੀ · ਡੈਮੋ ਭਾਅ","ਕਣਕ","ਪ੍ਰਤੀ ਕੁਇੰਟਲ","▲ ਅੱਜ 4.1%","ਗੰਨਾ","▲ ਅੱਜ 1.2%","ਸਰੋਂ","▼ ਅੱਜ 0.8%","ਆਲੂ","▲ ਅੱਜ 2.6%","ਵੇਚਣ ਦੀ ਸਿਫ਼ਾਰਸ਼","ਕਣਕ ਵੇਚਣਾ ਵਧੀਆ ਰਹੇਗਾ","ਭਾਅ ਵਧਣ ਦਾ ਰੁਝਾਨ ਦਿਖਾ ਰਹੇ ਹਨ",
+      "ਈ‑ਕ੍ਰਿਸ਼ਕ ਨੂੰ ਪੁੱਛੋ","ਪੰਜਾਬੀ / ਅੰਗਰੇਜ਼ੀ · ਟੈਕਸਟ ਜਾਂ ਆਵਾਜ਼","ਸਤ ਸ੍ਰੀ ਅਕਾਲ ਰਮੇਸ਼ ਜੀ! ਤੁਸੀਂ ਆਪਣੀ ਕਣਕ ਦੀ ਫਸਲ ਬਾਰੇ ਕੀ ਜਾਣਨਾ ਚਾਹੋਗੇ?","ਕੀ ਮੀਂਹ ਤੋਂ ਬਾਅਦ ਖਾਦ ਪਾਉਣੀ ਚਾਹੀਦੀ ਹੈ?","ਮੀਂਹ ਤੋਂ ਬਾਅਦ 2 ਦਿਨ ਉਡੀਕ ਕਰੋ — ਪਾਣੀ ਭਰੀ ਮਿੱਟੀ ਵਿੱਚ ਯੂਰੀਆ ਪਾਉਣ ਨਾਲ ਪੋਸ਼ਕ ਤੱਤਾਂ ਦਾ ਨੁਕਸਾਨ ਵਧਦਾ ਹੈ। ਖੇਤ ਸੁੱਕਣ ਤੋਂ ਬਾਅਦ ਹੀ ਪਾਓ।","ਧੰਨਵਾਦ 🙏","ਆਪਣਾ ਸਵਾਲ ਲਿਖੋ…",
+      "ਸਰਕਾਰੀ ਯੋਜਨਾਵਾਂ","ਤੁਹਾਡੀ ਖੇਤੀ ਪ੍ਰੋਫਾਈਲ ਅਨੁਸਾਰ","PM ਕਿਸਾਨ ਸਨਮਾਨ ਨਿਧੀ","ਯੋਗ","ਜ਼ਮੀਨਧਾਰੀ ਕਿਸਾਨ ਪਰਿਵਾਰਾਂ ਲਈ 3 ਕਿਸ਼ਤਾਂ ਵਿੱਚ ₹6,000/ਸਾਲ ਆਮਦਨ ਸਹਾਇਤਾ।","ਵੇਰਵੇ ਵੇਖੋ →","ਡਿਜ਼ਿਟਲ ਖੇਤੀ ਮਿਸ਼ਨ","ਆਪਣੀ ਕਿਸਾਨ ID ਨਾਲ ਜੁੜੇ ਮਿੱਟੀ ਸਿਹਤ ਕਾਰਡ ਅਤੇ ਡਿਜ਼ਿਟਲ ਫਸਲ ਸਲਾਹ ਪ੍ਰਾਪਤ ਕਰੋ।","ਮਿੱਟੀ ਸਿਹਤ ਕਾਰਡ ਯੋਜਨਾ","ਸਮੀਖਿਆ ਅਧੀਨ","ਹਰ 2 ਸਾਲ ਵਿੱਚ ਮੁਫ਼ਤ ਮਿੱਟੀ ਜਾਂਚ — ਅਰਜ਼ੀ ਜਮ੍ਹਾਂ ਹੈ, ਖੇਤ ਦੌਰੇ ਦੀ ਉਡੀਕ ਹੈ।","ਸਥਿਤੀ ਵੇਖੋ →",
+      "ਈ‑ਕ੍ਰਿਸ਼ਕ ਪ੍ਰੋਟੋਟਾਈਪ · ਪ੍ਰਦਰਸ਼ਨ ਲਈ ਨਮੂਨਾ ਡਾਟਾ","ਹੋਮ","ਮੰਡੀ","ਚੈਟ","ਯੋਜਨਾਵਾਂ"
+    ]
+  };
+
+  // Map original visible English text to translation-array indexes.
+  const translatableNodes = [];
+  function collectTranslatableNodes() {
+    const skip = new Set(["SCRIPT", "STYLE", "SVG"]);
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    const english = translations.en;
+    let node;
+    while ((node = walker.nextNode())) {
+      const parent = node.parentElement;
+      if (!parent || skip.has(parent.tagName)) continue;
+      const text = node.nodeValue.trim();
+      const index = english.indexOf(text);
+      if (index !== -1) translatableNodes.push({ node, index, original: text });
+    }
+    $$("[placeholder]").forEach(el => {
+      const index = english.indexOf(el.getAttribute("placeholder"));
+      if (index !== -1) translatableNodes.push({ node: el, index, original: el.getAttribute("placeholder"), attr: "placeholder" });
+    });
+  }
+
+  function setLanguage(lang) {
+    const active = translations[lang] ? lang : "en";
+    const t = translations[active];
+    translatableNodes.forEach(item => {
+      // Always restore from the original English value before applying the selected language.
+      // This makes switching Hindi/Punjabi back to English fully reversible.
+      if (item.attr) {
+        item.node.setAttribute(item.attr, t[item.index]);
+      } else {
+        const leading = item.node.nodeValue.match(/^\s*/)?.[0] || "";
+        const trailing = item.node.nodeValue.match(/\s*$/)?.[0] || "";
+        item.node.nodeValue = `${leading}${t[item.index]}${trailing}`;
+      }
+    });
+    document.documentElement.lang = active === "hi" ? "hi" : active === "pb" ? "pa" : "en";
+    localStorage.setItem("ekrishak-language", active);
+  }
+
+  collectTranslatableNodes();
+
+  const languageToggle = $(".lang-pill");
+  function updateLanguagePill(lang) {
+    if (languageToggle) languageToggle.textContent = lang === "en" ? "EN ⌄" : lang === "hi" ? "हिं ⌄" : "ਪੰ ⌄";
+  }
+
+  if (languageToggle) {
+    languageToggle.addEventListener("click", () => {
+      const current = localStorage.getItem("ekrishak-language") || "en";
+      const next = current === "en" ? "hi" : current === "hi" ? "pb" : "en";
+      updateLanguagePill(next);
+      setLanguage(next);
+    });
+  }
+
+  // ---------------- Disease diagnosis ----------------
+  const uploadBox = $(".upload-box");
+  const fileInput = document.createElement("input");
+
+  fileInput.type = "file";
+  fileInput.accept = "image/*";
+  fileInput.hidden = true;
+  document.body.appendChild(fileInput);
+
+  if (uploadBox) {
+    uploadBox.setAttribute("role", "button");
+    uploadBox.setAttribute("tabindex", "0");
+
+    const openPicker = () => {
+      showPanel("diagnose");
+      fileInput.click();
+    };
+
+    uploadBox.addEventListener("click", openPicker);
+    uploadBox.addEventListener("keydown", event => {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        openPicker();
+      }
+    });
+  }
+
+  fileInput.addEventListener("change", () => {
+    const file = fileInput.files?.[0];
+    if (!file) return;
+
+    const latestResult = $("#panel-diagnose .result-card");
+    const resultBody = latestResult?.querySelector(".result-body");
+    const resultImage = latestResult?.querySelector(".result-img");
+
+    if (!resultBody || !resultImage) return;
+
+    // Preview the selected image instead of using a fake result image.
+    const reader = new FileReader();
+    reader.onload = event => {
+      resultImage.style.backgroundImage = `url("${event.target.result}")`;
+      resultImage.style.backgroundSize = "cover";
+      resultImage.style.backgroundPosition = "center";
+    };
+    reader.readAsDataURL(file);
+
+    const badge = resultBody.querySelector(".result-badge");
+    const title = resultBody.querySelector("h4");
+    const description = resultBody.querySelector("p");
+    const confidence = resultBody.querySelector(".conf-fill");
+    const confidenceText = resultBody.querySelector(".conf-text");
+
+    badge.textContent = "⏳ AI analysis running...";
+    title.textContent = "Analysing crop image";
+    description.textContent = "Checking the uploaded image for visible crop-health symptoms...";
+    confidence.style.width = "0%";
+    confidenceText.textContent = "Processing image...";
+
+    setTimeout(() => {
+      badge.textContent = "⚠ Demo disease detection";
+      title.textContent = "Tomato Late Blight";
+      description.textContent =
+        "The demo inference detected a possible late-blight pattern. Confirm the result with a local agriculture expert before treatment.";
+      confidence.style.width = "96%";
+      confidenceText.textContent = "Demo result · confidence 96%";
+    }, 1200);
+  });
+
+  // ---------------- Chatbot ----------------
+  const chatInput = $(".chat-input input");
+  const chatContainer = $(".chat-scroll");
+  const sendButton = $(".send-btn");
+  const micButton = $(".mic-btn");
+
+  function addMessage(text, type) {
+    const bubble = document.createElement("div");
+    bubble.className = `bubble ${type}`;
+    bubble.textContent = text;
+    chatContainer.appendChild(bubble);
+    chatContainer.scrollTop = chatContainer.scrollHeight;
+  }
+
+  function getBotReply(message) {
+    const text = message.toLowerCase();
+
+    if (text.includes("yellow") || text.includes("पीली") || text.includes("pili")) {
+      return "पीली पत्तियां पानी, नाइट्रोजन की कमी या रोग के कारण हो सकती हैं। पहले मिट्टी की नमी और पत्तियों के धब्बे जांचें।";
+    }
+
+    if (text.includes("rain") || text.includes("बारिश") || text.includes("baarish")) {
+      return "बारिश के तुरंत बाद पानी या यूरिया न डालें। खेत में पानी जमा हो तो पहले जल निकासी सुनिश्चित करें।";
+    }
+
+    if (text.includes("price") || text.includes("mandi") || text.includes("भाव") || text.includes("मंडी")) {
+      return "मंडी सेक्शन में गेहूं, गन्ना, सरसों और आलू के उपलब्ध demo prices देख सकते हैं।";
+    }
+
+    return "आपके सवाल को कृषि सलाह के लिए प्रोसेस किया गया है। फसल, मिट्टी, मौसम या मंडी भाव से जुड़ा सवाल थोड़ा और स्पष्ट लिखें।";
+  }
+
+  function sendMessage() {
+    const message = chatInput?.value.trim();
+    if (!message) return;
+
+    addMessage(message, "user");
+    chatInput.value = "";
+
+    setTimeout(() => {
+      addMessage(getBotReply(message), "bot");
+    }, 700);
+  }
+
+  sendButton?.addEventListener("click", sendMessage);
+
+  chatInput?.addEventListener("keydown", event => {
+    if (event.key === "Enter") sendMessage();
+  });
+
+  micButton?.addEventListener("click", () => {
+    // Browser speech recognition when available; otherwise use the demo prompt.
+    const SpeechRecognition =
+      window.SpeechRecognition || window.webkitSpeechRecognition;
+
+    if (!SpeechRecognition) {
+      chatInput.value = "गेहूं की पत्तियां पीली क्यों हो रही हैं?";
+      sendMessage();
+      return;
+    }
+
+    const recognition = new SpeechRecognition();
+    recognition.lang = "hi-IN";
+    recognition.interimResults = false;
+    recognition.maxAlternatives = 1;
+
+    micButton.style.opacity = "0.5";
+
+    recognition.onresult = event => {
+      chatInput.value = event.results[0][0].transcript;
+      sendMessage();
+    };
+
+    recognition.onerror = () => {
+      chatInput.placeholder = "Voice input unavailable — type your question";
+    };
+
+    recognition.onend = () => {
+      micButton.style.opacity = "1";
+    };
+
+    recognition.start();
+  });
+
+  // ---------------- Soil advisory ----------------
+  // Add a compact soil tool to the existing UI without changing the visual language.
+  const diagnosePanel = $("#panel-diagnose");
+  const marketPanel = $("#panel-market");
+
+  if (diagnosePanel && marketPanel) {
+    // Soil advisory is exposed through a simple browser prompt from the home screen.
+    // This keeps the UI uncluttered while retaining the backend behavior from index3.
+    const soilCard = document.createElement("div");
+    soilCard.className = "alert-row";
+    soilCard.innerHTML = `
+      <div class="alert-dot" style="background:#FCF3DE;">🌱</div>
+      <div>
+        <h5>Soil & Crop Advice</h5>
+        <p>Find suitable crops based on soil type and pH</p>
+      </div>
+      <div class="chev">›</div>
+    `;
+
+    soilCard.addEventListener("click", () => {
+      const soil = prompt("Select soil: Black / Loamy / Sandy", "Loamy");
+      if (!soil) return;
+
+      const ph = Number(prompt("Enter soil pH (4–9)", "6.5"));
+      if (!Number.isFinite(ph)) return;
+
+      let crops = "Wheat, maize and soybean";
+      if (/black/i.test(soil)) crops = "Cotton and soybean";
+      else if (/sandy/i.test(soil)) crops = "Millet and groundnut";
+      else if (/loamy/i.test(soil)) crops = "Wheat, rice and vegetables";
+
+      alert(`Recommended crops: ${crops}
+Soil pH: ${ph}`);
+    });
+
+    $("#panel-home .section-label:nth-of-type(2)")?.insertAdjacentElement("afterend", soilCard);
+  }
+
+  // ---------------- Local persistence ----------------
+  const savedLanguage = localStorage.getItem("ekrishak-language") || "en";
+  updateLanguagePill(savedLanguage);
+  setLanguage(savedLanguage);
+
+  // Prevent accidental page refresh on unsupported placeholder controls.
+  $$(".scheme-btn").forEach(button => {
+    button.addEventListener("click", () => {
+      alert("Scheme details are available in the prototype. Connect this action to the government-scheme API in production.");
+    });
+  });
+})();
+</script>
+
+</body>
+</html>
